@@ -10,13 +10,27 @@ import Button from '../../components/ui/Button'
 import { passwordRules, phoneRules, required } from '../../utils/validators'
 import { SEX_OPTIONS } from '../../constants/statuses'
 import { initials } from '../../utils/format'
+import { emailRules } from '../../utils/validators'
+import VerifiedBadge from '../../components/auth/VerifiedBadge'
+import { friendlyAuthError, requestEmailChange } from '../../services/authEmail'
 
 /** Profile + change password. Used by customers, employees and admins. */
 export default function Profile({ wrap = true }) {
-  const { profile, refreshProfile } = useAuth()
+  const { profile, refreshProfile, user, emailVerified } = useAuth()
   const [uploading, setUploading] = useState(false)
   const info = useForm({ values: { full_name: profile?.full_name ?? '', contact_number: profile?.contact_number ?? '', sex: profile?.sex ?? '' } })
   const pw = useForm()
+  const em = useForm()
+  const isCustomer = profile?.role === 'customer'
+  const pendingEmail = user?.new_email // set by Supabase until the new address is confirmed
+
+  const saveEmail = async ({ email }) => {
+    if (email.toLowerCase() === user?.email?.toLowerCase()) return em.setError('email', { message: 'This is already your email address.' })
+    const { error } = await requestEmailChange(email)
+    if (error) return toast.error(friendlyAuthError(error))
+    em.reset()
+    toast.success(`Check ${email} and click the confirmation link to finish the change.`, { duration: 7000 })
+  }
 
   const saveInfo = async (v) => {
     try {
@@ -59,8 +73,28 @@ export default function Profile({ wrap = true }) {
           <Input label="Full name" {...info.register('full_name', required('Full name'))} error={info.formState.errors.full_name} />
           <Input label="Contact number" {...info.register('contact_number', phoneRules)} error={info.formState.errors.contact_number} />
           <Select label="Sex" placeholder="Select…" options={SEX_OPTIONS} {...info.register('sex')} />
-          <Input label="Email" value={profile?.email ?? ''} disabled readOnly />
           <Button type="submit" loading={info.formState.isSubmitting}>Save changes</Button>
+        </form>
+        <form onSubmit={em.handleSubmit(saveEmail)} className="card h-fit space-y-4 p-5" noValidate>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-orange">Email address</h2>
+            <VerifiedBadge verified={emailVerified} />
+          </div>
+          <p className="break-all text-sm text-cream">{user?.email ?? profile?.email}</p>
+          {pendingEmail && (
+            <p role="status" className="rounded border border-amber-400/60 bg-amber-400/10 p-2 text-xs text-amber-200">
+              Waiting for confirmation of <span className="font-semibold">{pendingEmail}</span>. Click the link sent to that address to finish the change.
+            </p>
+          )}
+          {isCustomer ? (
+            <>
+              <Input label="New email address" type="email" autoComplete="email" {...em.register('email', emailRules)} error={em.formState.errors.email} />
+              <p className="text-xs text-muted">We will email a confirmation link. Your email only changes after you click it.</p>
+              <Button type="submit" variant="outline" loading={em.formState.isSubmitting}>Change email</Button>
+            </>
+          ) : (
+            <p className="text-xs text-muted">Staff email addresses are managed by the shop admin.</p>
+          )}
         </form>
         <form onSubmit={pw.handleSubmit(savePassword)} className="card h-fit space-y-4 p-5" noValidate>
           <h2 className="font-semibold text-orange">Change password</h2>

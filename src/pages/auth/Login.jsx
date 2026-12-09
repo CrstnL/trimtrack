@@ -7,6 +7,8 @@ import { Input, PasswordInput } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
 import { emailRules } from '../../utils/validators'
 import { HOME_BY_ROLE } from '../../constants/roles'
+import ResendVerification from '../../components/auth/ResendVerification'
+import { friendlyAuthError } from '../../services/authEmail'
 
 /** One login form for every role. After login we redirect by role. /admin/login reuses it. */
 export default function Login({ adminMode = false }) {
@@ -14,13 +16,17 @@ export default function Login({ adminMode = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [serverError, setServerError] = useState('')
+  const [unverifiedEmail, setUnverifiedEmail] = useState('')
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm()
 
   const onSubmit = async (values) => {
     setServerError('')
+    setUnverifiedEmail('')
     const { error, profile } = await signIn(values)
     if (error) {
-      setServerError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message)
+      const unverified = error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message)
+      if (unverified) setUnverifiedEmail(values.email)
+      setServerError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : friendlyAuthError(error))
       return
     }
     if (adminMode && profile.role !== 'admin') {
@@ -44,6 +50,7 @@ export default function Login({ adminMode = false }) {
           <Link to="/forgot-password" className="text-orange hover:underline">Forgot password?</Link>
         </div>
         {serverError && <p role="alert" className="rounded border border-red-500/60 bg-red-500/10 p-2 text-sm text-red-300">{serverError}</p>}
+        {unverifiedEmail && <ResendVerification email={unverifiedEmail} />}
         <div className="flex flex-wrap gap-3 pt-2">
           <Button type="submit" loading={isSubmitting}>Log in</Button>
           {!adminMode && <Link to="/register"><Button variant="outline">Create account</Button></Link>}

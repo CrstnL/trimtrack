@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { authCallbackUrl } from '../services/authEmail'
 
 /**
  * AuthContext keeps the logged-in user available to every page.
@@ -61,13 +62,18 @@ export function AuthProvider({ children }) {
       password,
       options: {
         data: { full_name, contact_number, sex }, // read by the handle_new_user trigger
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: authCallbackUrl(), // the link in the verification email opens /auth/callback
       },
     })
 
   const signIn = async ({ email, password }) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) return { error }
+    // Supabase already refuses unverified emails ("Email not confirmed"); this is a second check.
+    if (!data.user.email_confirmed_at) {
+      await supabase.auth.signOut()
+      return { error: { code: 'email_not_confirmed', message: 'Email not confirmed' } }
+    }
     const prof = await loadProfile(data.user.id)
     if (prof?.deactivated) return { error: { message: 'This account has been deactivated. Please contact the shop.' } }
     return { profile: prof }
@@ -81,6 +87,7 @@ export function AuthProvider({ children }) {
   const value = {
     session,
     user: session?.user ?? null,
+    emailVerified: Boolean(session?.user?.email_confirmed_at),
     profile,
     role: profile?.role ?? null,
     loading,

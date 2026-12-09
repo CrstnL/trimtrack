@@ -36,6 +36,7 @@ create table public.profiles (
   role           text not null default 'customer' check (role in ('customer', 'employee', 'admin')),
   avatar_url     text,
   is_active      boolean not null default true,
+  email_verified_at timestamptz,  -- copy of auth.users.email_confirmed_at, set only by trigger 3.11
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
@@ -332,15 +333,20 @@ create trigger appointments_updated_at before update on public.appointments
 create trigger payments_updated_at before update on public.payments
   for each row execute function public.set_updated_at();
 
--- 3.3 Users cannot change their own role / active flag / email (only admins can).
--- auth.uid() is NULL when run from the SQL Editor or an Edge Function with the service key.
+-- 3.3 Users cannot change their own role / active flag / email (only admins can),
+-- and NOBODY can change email_verified_at through the API (only Supabase Auth, via 3.11).
+-- auth.uid() is NULL when run from the SQL Editor, Supabase Auth itself, or an Edge Function with the service key.
 create or replace function public.protect_profile_fields()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if auth.uid() is not null and not public.is_admin() then
-    if new.role is distinct from old.role
-       or new.is_active is distinct from old.is_active
-       or new.email is distinct from old.email then
+  if auth.uid() is not null then
+    if new.email_verified_at is distinct from old.email_verified_at then
+      raise exception 'Email verification status is set by Supabase Auth only';
+    end if;
+    if not public.is_admin() and (
+         new.role is distinct from old.role
+      or new.is_active is distinct from old.is_active
+      or new.email is distinct from old.email) then
       raise exception 'Only an admin can change role, status or email';
     end if;
   end if;
@@ -589,6 +595,26 @@ $$;
 create trigger appointments_before_delete before delete on public.appointments
   for each row execute function public.prepare_appointment_delete();
 
+
+-- 3.11 Email verification status. When Supabase Auth confirms an email (signup link
+-- or email-change link), copy the confirmed time and the current email into profiles,
+-- so the app can show "Verified" without reading auth.users.
+create or replace function public.sync_profile_from_auth()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles
+     set email = new.email,
+         email_verified_at = new.email_confirmed_at
+   where id = new.id
+     and (email is distinct from new.email or email_verified_at is distinct from new.email_confirmed_at);
+  return new;
+end;
+$$;
+
+-- name sorts after on_auth_user_created, so the profile row already exists on insert
+create trigger on_auth_user_synced
+  after insert or update of email, email_confirmed_at on auth.users
+  for each row execute function public.sync_profile_from_auth();
 
 -- =====================================================================
 -- 4. BOOKING FUNCTIONS (called from React with supabase.rpc(...))

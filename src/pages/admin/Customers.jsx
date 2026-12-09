@@ -10,6 +10,7 @@ import SearchFilterBar from '../../components/ui/SearchFilterBar'
 import DataTable from '../../components/ui/DataTable'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { Select } from '../../components/ui/Field'
+import VerifiedBadge from '../../components/auth/VerifiedBadge'
 import { formatDate } from '../../utils/format'
 
 /**
@@ -41,6 +42,7 @@ export default function AdminCustomers() {
       </Link>) },
     { key: 'contact_number', label: 'Contact', render: (c) => c.contact_number || '—' },
     { key: 'sex', label: 'Sex', render: (c) => <span className="capitalize">{c.sex?.replaceAll('_', ' ') || '—'}</span> },
+    { key: 'email_verified_at', label: 'Email', render: (c) => <VerifiedBadge verified={!!c.email_verified_at} /> },
     { key: 'created_at', label: 'Joined', render: (c) => formatDate(c.created_at) },
     { key: 'is_active', label: 'Status', render: (c) => (
       <button onClick={() => setToToggle(c)} className={`rounded border px-2 py-0.5 text-xs ${c.is_active ? 'border-green-500/60 text-green-400' : 'border-zinc-500 text-zinc-400'}`}>

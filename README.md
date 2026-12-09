@@ -59,6 +59,18 @@ start / complete appointments, weekly schedule and blocked times, schedule or ti
 * The browser only has the **public anon key**. Creating employee logins needs the `service_role` key, so that happens in
   the `admin-users` **Edge Function** on Supabase's server, which first checks that the caller is an active admin.
 
+### Email verification
+
+* Customers register → Supabase Auth emails a verification link → the link opens `/auth/callback`, which shows
+  "Email verified" (or "Link expired / invalid" with a form to get a new link) → the customer logs in.
+* Supabase refuses to log in an unverified email; the login page then explains why and offers **Resend verification email**.
+  `ProtectedRoute` also sends unverified customers to `/verify-email`.
+* Customers can change their email from **My profile**; the change applies only after the link sent to the new address is clicked.
+* Password reset links open `/reset-password`, which also handles expired and invalid links.
+* `profiles.email_verified_at` is a read-only copy of `auth.users.email_confirmed_at`, written by the `on_auth_user_synced`
+  trigger. Nobody can change it through the API (trigger `protect_profile_fields`), so the frontend can never mark an account verified.
+* Admin and employee accounts are created by the admin through the Edge Function and are confirmed at creation.
+
 ## Project structure
 
 ```
@@ -101,8 +113,11 @@ Admin login is at `/admin/login`. Staff accounts are created by the admin from t
 
 1. Import the GitHub repository in Vercel (framework: Vite).
 2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables.
-3. In Supabase → Authentication → URL Configuration, set the Site URL and Redirect URLs to the Vercel domain
-   (needed for password reset emails).
+3. In Supabase → Authentication → URL Configuration, set the **Site URL** to the Vercel domain and add
+   `https://<your-domain>/**` (and `http://localhost:5173/**` for local work) to **Redirect URLs**.
+   Without this, verification and password reset links fall back to the Site URL.
+4. In Supabase → Authentication → Sign In / Providers → Email, keep **Confirm email** turned on.
+   For real customers, add a custom SMTP provider under Authentication → Emails (the built-in sender is for testing only).
 
 `vercel.json` rewrites every path to `index.html` so page refreshes work with React Router.
 

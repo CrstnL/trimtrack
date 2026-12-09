@@ -10,6 +10,7 @@ import KpiCard from '../../components/ui/KpiCard'
 import { PageLoader } from '../../components/ui/Spinner'
 import { formatDate, formatDateTime, formatPeso } from '../../utils/format'
 import { CalendarCheck, CheckCircle2, Wallet } from 'lucide-react'
+import VerifiedBadge from '../../components/auth/VerifiedBadge'
 
 /** One customer: contact info + full booking history. */
 export default function CustomerDetails() {
@@ -36,7 +37,7 @@ export default function CustomerDetails() {
     <div className="space-y-6">
       <PageHeader eyebrow="Customer" title={c.full_name}
         subtitle={`${c.email} · ${c.contact_number || 'no contact'} · joined ${formatDate(c.created_at)} · ${c.is_active ? 'Active' : 'Inactive'}`}
-        actions={<Link to="/admin/customers"><Button size="sm" variant="outline">Back to list</Button></Link>} />
+        actions={<div className="flex items-center gap-3"><VerifiedBadge verified={!!c.email_verified_at} /><Link to="/admin/customers"><Button size="sm" variant="outline">Back to list</Button></Link></div>} />
       <div className="grid gap-4 sm:grid-cols-3">
         <KpiCard label="Bookings" value={list.length} icon={CalendarCheck} />
         <KpiCard label="Completed" value={list.filter((a) => a.status === 'completed').length} icon={CheckCircle2} />
