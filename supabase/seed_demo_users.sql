@@ -58,3 +58,9 @@ begin
     select v_emp, d, '08:00', '20:00' from generate_series(1, 6) d;
   end loop;
 end $$;
+
+-- Stylist photos (free Unsplash images, stand-ins until real staff photos are uploaded from Admin > Employees)
+update public.employees e set photo_url = 'https://images.unsplash.com/photo-' || v.id || '?w=600&h=750&fit=crop&crop=faces,top&auto=format&q=80'
+from public.profiles p, (values ('marco@trimtrack.demo','1553521041-d168abd31de3'),('james@trimtrack.demo','1598524374912-6b0b0bab43dd'),
+ ('jai@trimtrack.demo','1595475716260-0f2c35f5a40f'),('fe@trimtrack.demo','1659355750609-7f3d2c912c3e')) as v(email, id)
+where p.id = e.profile_id and p.email = v.email;

@@ -47,19 +47,21 @@ insert into public.hairstyle_categories (name) values
   ('Fade'), ('Taper'), ('Classic'), ('Modern'), ('Undercut'), ('Bob Cut'), ('Layered')
 on conflict (name) do nothing;
 
+-- Photos: free Unsplash images (https://unsplash.com/license), loaded straight from Unsplash's CDN.
+-- The illustrated SVGs in public/hairstyles/ are kept as an offline fallback.
 insert into public.hairstyles (category_id, name, description, image_url)
 select hc.id, v.name, v.description, v.image
 from (values
-  ('Fade',     'Low Fade',    'Fade that starts just above the ears for a subtle finish.', '/hairstyles/low-fade.svg'),
-  ('Fade',     'Mid Fade',    'Balanced fade starting at the temples.',                     '/hairstyles/mid-fade.svg'),
-  ('Fade',     'High Fade',   'Bold fade high on the sides with a sharp contrast.',          '/hairstyles/high-fade.svg'),
-  ('Taper',    'Classic Taper','Gradual taper at the neckline and sideburns.',               '/hairstyles/classic-taper.svg'),
-  ('Classic',  'Buzz Cut',    'Short, even clipper cut all over.',                          '/hairstyles/buzz-cut.svg'),
-  ('Classic',  'Crew Cut',    'Short sides with a little length on top.',                   '/hairstyles/crew-cut.svg'),
-  ('Undercut', 'Two-Block',   'Korean-style undercut with longer hair on top.',             '/hairstyles/two-block.svg'),
-  ('Modern',   'Wolf Cut',    'Shaggy layers mixing a mullet and a shag.',                  '/hairstyles/wolf-cut.svg'),
-  ('Bob Cut',  'Classic Bob', 'Chin-length cut with clean lines.',                          '/hairstyles/classic-bob.svg'),
-  ('Layered',  'Layered Cut', 'Soft layers that add movement and volume.',                  '/hairstyles/layered-cut.svg')
+  ('Fade',     'Low Fade',    'Fade that starts just above the ears for a subtle finish.', 'https://images.unsplash.com/photo-1630827020718-3433092696e7?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Fade',     'Mid Fade',    'Balanced fade starting at the temples.',                     'https://images.unsplash.com/photo-1628337868220-19208d39cbaf?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Fade',     'High Fade',   'Bold fade high on the sides with a sharp contrast.',          'https://images.unsplash.com/photo-1707302101481-ff5a7cdcc659?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Taper',    'Classic Taper','Gradual taper at the neckline and sideburns.',               'https://images.unsplash.com/photo-1562004760-aceed7bb0fe3?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Classic',  'Buzz Cut',    'Short, even clipper cut all over.',                          'https://images.unsplash.com/photo-1672155408799-024306d7856d?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Classic',  'Crew Cut',    'Short sides with a little length on top.',                   'https://images.unsplash.com/photo-1640301133543-41fe25ad6450?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Undercut', 'Two-Block',   'Korean-style undercut with longer hair on top.',             'https://images.unsplash.com/photo-1673118306590-0a82988ba2c3?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Modern',   'Wolf Cut',    'Shaggy layers mixing a mullet and a shag.',                  'https://images.unsplash.com/photo-1650144440423-87dfeb3eaf98?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Bob Cut',  'Classic Bob', 'Chin-length cut with clean lines.',                          'https://images.unsplash.com/photo-1608347183661-cbc3ecf769ce?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80'),
+  ('Layered',  'Layered Cut', 'Soft layers that add movement and volume.',                  'https://images.unsplash.com/photo-1682450285233-1fb10d4a4616?w=600&h=600&fit=crop&crop=faces,top&auto=format&q=80')
 ) as v(category, name, description, image)
 join public.hairstyle_categories hc on hc.name = v.category
 on conflict (category_id, name) do nothing;
