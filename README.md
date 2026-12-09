@@ -8,11 +8,19 @@ Barbers and stylists see their own appointments, schedule and commission.
 > Individual academic project by Reo. UI follows the original TrimTrack Figma design
 > (dark background, orange `#F58A14`, cream `#F5ECE3`, Anton + Montserrat).
 
-**Live site:** _added after the first Vercel deployment_
+**Live site:** https://trimtrack-three.vercel.app
 
 ## Screenshots
 
-Screenshots of each module are in [`docs/screenshots`](docs/screenshots) (added after deployment testing).
+Taken from the live site during testing (more in [`docs/screenshots`](docs/screenshots)).
+
+| Hairstyle gallery | Booking: pick a style | Booking: pick a time |
+|---|---|---|
+| ![Gallery](docs/screenshots/home-hairstyle-gallery.jpg) | ![Style](docs/screenshots/booking-2-style.jpg) | ![Schedule](docs/screenshots/booking-4-schedule.jpg) |
+| **Admin: employees** | **Employee dashboard** | **Login** |
+| ![Employees](docs/screenshots/admin-employees.jpg) | ![Employee](docs/screenshots/employee-dashboard.jpg) | ![Login](docs/screenshots/login.jpg) |
+
+Hairstyle and stylist photos are free images from [Unsplash](https://unsplash.com/license); replace the stylist photos with real staff photos from Admin → Employees.
 
 ## Tech stack
 
