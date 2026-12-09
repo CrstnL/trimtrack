@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
-/** Simple accessible modal. Closes on Escape or backdrop click. */
+/**
+ * Simple accessible modal. Closes on Escape or backdrop click.
+ * Rendered into <body> with a portal so a parent with a CSS transform (like the sliding sidebar)
+ * cannot trap it inside itself.
+ */
 export default function Modal({ open, onClose, title, children, size = 'md' }) {
   useEffect(() => {
     if (!open) return
@@ -12,7 +17,7 @@ export default function Modal({ open, onClose, title, children, size = 'md' }) {
 
   if (!open) return null
   const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title}
         className={`card max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:rounded-2xl ${widths[size]}`}
@@ -24,5 +29,5 @@ export default function Modal({ open, onClose, title, children, size = 'md' }) {
         {children}
       </div>
     </div>
-  )
+  , document.body)
 }

@@ -41,7 +41,7 @@ export default function AdminAppointments({ role = 'admin' }) {
     { key: 'total_amount', label: 'Total', render: (a) => <span className="whitespace-nowrap">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} /></span> },
     { key: 'status', label: 'Status', render: (a) => <StatusBadge status={a.status} /> },
     { key: 'actions', label: 'Actions', render: (a) => (
-      <div className="flex flex-wrap items-center justify-end gap-2 md:justify-start">
+      <div className="flex flex-wrap items-center justify-end gap-2 xl:justify-start">
         <AppointmentActions a={a} role={role} onChanged={reload} />
         {['cancelled', 'rejected'].includes(a.status) && (
           <button onClick={() => setToDelete(a)} aria-label="Delete" className="text-muted hover:text-red-400"><Trash2 size={16} /></button>

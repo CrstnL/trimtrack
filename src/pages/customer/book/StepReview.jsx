@@ -9,7 +9,7 @@ import { formatPeso } from '../../../utils/format'
 
 /** Step 5: review, then create the booking with the create_booking database function. */
 export default function StepReview() {
-  const { booking, reset, priceOf } = useBooking()
+  const { booking, priceOf } = useBooking()
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -28,8 +28,9 @@ export default function StepReview() {
         notes: booking.notes,
         referencePath: booking.referencePath,
       })
-      reset()
       toast.success('Booking submitted!')
+      // Go to the confirmation page FIRST. The wizard is cleared there, because clearing it
+      // here would make this step redirect back to step 1 before the navigation happens.
       navigate(`/book/confirmed/${id}`, { replace: true })
     } catch (e) {
       toast.error(e.message)

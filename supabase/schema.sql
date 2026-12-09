@@ -508,7 +508,7 @@ begin
     end if;
     new.paid_at := coalesce(new.paid_at, now());
     new.recorded_by := coalesce(auth.uid(), new.recorded_by);
-    new.receipt_no := coalesce(new.receipt_no, 'TT-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(new.id::text, 5, '0'));
+    new.receipt_no := coalesce(new.receipt_no, 'TT-' || to_char(now() at time zone 'Asia/Manila', 'YYYYMMDD') || '-' || lpad(new.id::text, 5, '0'));
   elsif new.status = 'refunded' and old.status <> 'paid' and old.status <> 'refunded' then
     raise exception 'Only a paid payment can be refunded';
   elsif new.status = 'unpaid' and old.status <> 'unpaid' then
@@ -1067,6 +1067,12 @@ grant select on public.service_categories, public.services, public.service_lengt
                public.hairstyle_categories, public.hairstyles, public.hairstyle_services,
                public.employee_services, public.shop_settings, public.reviews, public.public_stylists to anon;
 grant usage, select on all sequences in schema public to authenticated;
+
+-- The Edge Function (server side only) uses the service_role key. New Supabase projects no longer
+-- grant table rights to service_role automatically, so give them explicitly.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
 
 revoke execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text) from public, anon;
 grant execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text) to authenticated;

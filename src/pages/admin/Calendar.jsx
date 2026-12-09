@@ -98,7 +98,7 @@ function AppointmentCalendar() {
           })}
         </div>
       ) : (
-        <div className={`grid gap-3 ${view === 'week' ? 'md:grid-cols-7' : ''}`}>
+        <div className={`grid gap-3 ${view === 'week' ? 'sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7' : ''}`}>
           {days.map((d) => (
             <div key={ymd(d)} className={`card min-w-0 p-3 ${isSameDay(d, new Date()) ? 'ring-1 ring-orange' : ''}`}>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-orange">{format(d, 'EEE d')}</p>

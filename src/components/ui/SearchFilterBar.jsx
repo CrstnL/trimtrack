@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 /** Keyword search box + any filter controls passed as children. */
 export default function SearchFilterBar({ search, onSearch, placeholder = 'Search…', children }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end">
+    <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-end">
       {onSearch && (
         <label className="relative block flex-1">
           <span className="sr-only">Search</span>

@@ -133,7 +133,7 @@ export default function Home() {
               <h3 className="text-4xl font-bold text-orange">{stylist.full_name}</h3>
               <p className="mt-2 text-sm font-semibold text-orange">{stylist.specialty}</p>
               <p className="mt-4 text-sm italic text-cream/80">{stylist.years_experience} years of experience</p>
-              {stylist.avg_rating && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-orange md:justify-start"><Star size={14} fill="currentColor" /> {stylist.avg_rating} / 5</p>}
+              {stylist.avg_rating && <p className="mt-2 flex items-center justify-center gap-1 text-sm text-orange xl:justify-start"><Star size={14} fill="currentColor" /> {stylist.avg_rating} / 5</p>}
               <p className="mt-4 italic text-cream/70">{stylist.bio}</p>
               <p className="mt-4 text-xs text-muted">{stylistIndex % stylists.length + 1} of {stylists.length}</p>
             </div>

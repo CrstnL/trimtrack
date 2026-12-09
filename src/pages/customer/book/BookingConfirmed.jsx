@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useBooking } from '../../../context/BookingContext'
 import { CheckCircle2 } from 'lucide-react'
 import useAsync from '../../../hooks/useAsync'
 import { getAppointment } from '../../../services/appointments'
@@ -10,6 +12,10 @@ import { formatDateTime, formatDuration, formatPeso } from '../../../utils/forma
 /** Shown right after booking: the saved record and its status (read back from the database). */
 export default function BookingConfirmed() {
   const { id } = useParams()
+  const { reset } = useBooking()
+  // The booking is saved, so empty the wizard for the next booking
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { reset() }, [])
   const { data: a, loading, error } = useAsync(() => getAppointment(id), [id])
   if (loading) return <PageLoader />
   if (error) return <p className="text-center text-red-400">{error}</p>
