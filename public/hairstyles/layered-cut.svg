@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><radialGradient id="g" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#38200a"/><stop offset="1" stop-color="#0a0705"/></radialGradient></defs>
+<rect width="200" height="200" fill="url(#g)"/>
+<path d="M40 200 Q44 150 100 146 Q156 150 160 200Z" fill="#1e120a" stroke="#f58a14" stroke-width="1.5"/>
+<rect x="88" y="124" width="24" height="26" fill="#1e120a"/>
+<ellipse cx="100" cy="100" rx="30" ry="36" fill="#2a1a10" stroke="#f58a14" stroke-width="1.5"/>
+
+<path d="M58 150 Q48 50 100 44 Q152 50 142 150 L130 140 Q128 96 100 82 Q72 96 70 140Z" fill="#f58a14"/>
+<text x="100" y="186" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="13" font-weight="700" fill="#f5ece3">Layered Cut</text>
+</svg>
