@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 /*
-  TrimTrack design tokens (taken from the Figma design).
+  TrimTrack design tokens: "Arctic" theme (icy slate blue, from the reference image).
   Tailwind v4 turns every --color-* into utilities, e.g. bg-ink, text-orange, border-orange.
+  The token names (orange, cream) are kept from the first theme so no page code had to change:
+  "orange" is now the ice-blue accent and "cream" is the near-white text colour.
 */
 @theme {
-  --color-ink: #0a0705;          /* page background */
-  --color-card: #120b07;         /* dark card background */
-  --color-raised: #1e120a;       /* raised surface / inputs */
-  --color-glow: #38200a;         /* warm glow */
-  --color-orange: #f58a14;       /* primary accent */
-  --color-orange-dark: #d87810;  /* section banners */
-  --color-cream: #f5ece3;        /* warm body text */
-  --color-muted: #b8a898;        /* secondary text */
+  --color-ink: #1e3344;          /* page background */
+  --color-card: #2b465b;         /* dark card background */
+  --color-raised: #375670;       /* raised surface / inputs */
+  --color-glow: #4e6a7f;         /* soft glow */
+  --color-orange: #aec8d9;       /* primary accent (ice blue) */
+  --color-orange-dark: #8fb0c6;  /* section banners */
+  --color-cream: #eef4f8;        /* body text (ice white) */
+  --color-muted: #a3b8c8;        /* secondary text */
 
   --font-display: "Anton", "Impact", sans-serif;
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
@@ -30,12 +32,12 @@
 }
 
 @layer components {
-  /* Faint grid + warm radial glow used behind every Figma page */
+  /* Faint grid + soft radial glow used behind every Figma page */
   .bg-grid {
     background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(245, 138, 20, 0.18), transparent 60%),
-      linear-gradient(rgba(245, 138, 20, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(245, 138, 20, 0.05) 1px, transparent 1px);
+      radial-gradient(ellipse at 50% 0%, rgba(174, 200, 217, 0.18), transparent 60%),
+      linear-gradient(rgba(174, 200, 217, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(174, 200, 217, 0.05) 1px, transparent 1px);
     background-size: 100% 100%, 64px 64px, 64px 64px;
   }
 
@@ -44,7 +46,7 @@
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   }
 
-  /* Orange section banner ("OUR SERVICES", "CONTACTS") */
+  /* Accent section banner ("OUR SERVICES", "CONTACTS") */
   .section-banner {
     @apply bg-orange-dark text-ink text-center py-6 md:py-8;
     background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);

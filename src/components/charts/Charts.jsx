@@ -1,13 +1,13 @@
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatPeso } from '../../utils/format'
 
-const ORANGE = '#f58a14'
-const GRID = 'rgba(245,138,20,0.12)'
-const AXIS = { fill: '#b8a898', fontSize: 11 }
-const tooltipStyle = { background: '#120b07', border: '1px solid #f58a14', borderRadius: 8, color: '#f5ece3' }
+const ORANGE = '#aec8d9'
+const GRID = 'rgba(174,200,217,0.12)'
+const AXIS = { fill: '#a3b8c8', fontSize: 11 }
+const tooltipStyle = { background: '#2b465b', border: '1px solid #aec8d9', borderRadius: 8, color: '#eef4f8' }
 
 export const STATUS_COLORS = {
-  pending: '#fbbf24', confirmed: '#38bdf8', in_progress: '#f58a14', completed: '#22c55e', cancelled: '#71717a', rejected: '#ef4444',
+  pending: '#fbbf24', confirmed: '#38bdf8', in_progress: '#c084fc', completed: '#22c55e', cancelled: '#71717a', rejected: '#ef4444',
 }
 
 export function ChartCard({ title, children, action }) {
@@ -47,7 +47,7 @@ export function RevenueBar({ data }) {
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="label" tick={AXIS} tickLine={false} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => `₱${v >= 1000 ? `${v / 1000}k` : v}`} />
-        <Tooltip contentStyle={tooltipStyle} formatter={(v) => formatPeso(v)} cursor={{ fill: 'rgba(245,138,20,0.08)' }} />
+        <Tooltip contentStyle={tooltipStyle} formatter={(v) => formatPeso(v)} cursor={{ fill: 'rgba(174,200,217,0.08)' }} />
         <Bar dataKey="revenue" name="Revenue" fill={ORANGE} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
@@ -60,10 +60,10 @@ export function StatusDoughnut({ data }) {
     <ResponsiveContainer>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={2}>
-          {data.map((d) => <Cell key={d.key} fill={STATUS_COLORS[d.key]} stroke="#120b07" />)}
+          {data.map((d) => <Cell key={d.key} fill={STATUS_COLORS[d.key]} stroke="#2b465b" />)}
         </Pie>
         <Tooltip contentStyle={tooltipStyle} />
-        <Legend wrapperStyle={{ fontSize: 12, color: '#f5ece3' }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: '#eef4f8' }} />
       </PieChart>
     </ResponsiveContainer>
   )
@@ -77,7 +77,7 @@ export function PopularServicesBar({ data }) {
         <CartesianGrid stroke={GRID} horizontal={false} />
         <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} />
         <YAxis type="category" dataKey="name" width={110} tick={AXIS} tickLine={false} axisLine={false} />
-        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(245,138,20,0.08)' }} />
+        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(174,200,217,0.08)' }} />
         <Bar dataKey="count" name="Bookings" fill={ORANGE} radius={[0, 4, 4, 0]} />
       </BarChart>
     </ResponsiveContainer>

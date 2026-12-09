@@ -27,7 +27,7 @@ export const STATUS_LABELS = {
 export const STATUS_STYLES = {
   pending: 'border-amber-400/70 text-amber-300 bg-amber-400/10',
   confirmed: 'border-sky-400/70 text-sky-300 bg-sky-400/10',
-  in_progress: 'border-orange text-orange bg-orange/10',
+  in_progress: 'border-purple-400/70 text-purple-300 bg-purple-400/10',
   completed: 'border-green-500/70 text-green-400 bg-green-500/10',
   cancelled: 'border-zinc-500 text-zinc-400 bg-zinc-500/10',
   rejected: 'border-red-500/70 text-red-400 bg-red-500/10',
