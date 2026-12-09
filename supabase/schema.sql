@@ -571,6 +571,25 @@ create trigger schedule_requests_review before update on public.schedule_request
   for each row execute function public.handle_schedule_request();
 
 
+-- 3.10 DELETE rule: only cancelled/rejected bookings, and never ones with money records.
+create or replace function public.prepare_appointment_delete()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.status not in ('cancelled', 'rejected') then
+    raise exception 'Only cancelled or rejected appointments can be deleted';
+  end if;
+  if exists (select 1 from public.payments where appointment_id = old.id and status <> 'unpaid') then
+    raise exception 'This appointment has a payment record (paid or refunded) and must be kept';
+  end if;
+  delete from public.payments where appointment_id = old.id and status = 'unpaid';
+  return old;
+end;
+$$;
+
+create trigger appointments_before_delete before delete on public.appointments
+  for each row execute function public.prepare_appointment_delete();
+
+
 -- =====================================================================
 -- 4. BOOKING FUNCTIONS (called from React with supabase.rpc(...))
 -- =====================================================================
