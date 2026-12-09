@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+  TrimTrack design tokens (taken from the Figma design).
+  Tailwind v4 turns every --color-* into utilities, e.g. bg-ink, text-orange, border-orange.
+*/
+@theme {
+  --color-ink: #0a0705;          /* page background */
+  --color-card: #120b07;         /* dark card background */
+  --color-raised: #1e120a;       /* raised surface / inputs */
+  --color-glow: #38200a;         /* warm glow */
+  --color-orange: #f58a14;       /* primary accent */
+  --color-orange-dark: #d87810;  /* section banners */
+  --color-cream: #f5ece3;        /* warm body text */
+  --color-muted: #b8a898;        /* secondary text */
+
+  --font-display: "Anton", "Impact", sans-serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-ink); }
+  body {
+    @apply bg-ink text-cream font-sans antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* calendar/time pickers render dark */
+  input, select, textarea { color-scheme: dark; }
+}
+
+@layer components {
+  /* Faint grid + warm radial glow used behind every Figma page */
+  .bg-grid {
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(245, 138, 20, 0.18), transparent 60%),
+      linear-gradient(rgba(245, 138, 20, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245, 138, 20, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 64px 64px, 64px 64px;
+  }
+
+  /* Signature clipped bottom-right corner of every Figma button */
+  .clip-corner {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+
+  /* Orange section banner ("OUR SERVICES", "CONTACTS") */
+  .section-banner {
+    @apply bg-orange-dark text-ink text-center py-6 md:py-8;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+
+  .card {
+    @apply bg-card border border-orange/60 rounded-2xl;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-orange/60 bg-raised px-3 py-2 text-sm text-cream
+      placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-orange/60 disabled:opacity-60;
+  }
+
+  .label {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-cream/90;
+  }
+}
