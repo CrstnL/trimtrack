@@ -72,7 +72,7 @@ create table public.services (
   price            numeric(10, 2) not null check (price > 0),
   duration_minutes int not null check (duration_minutes > 0),
   is_active        boolean not null default true,
-  offers_color     boolean not null default false,  -- true = customer picks a hair color when booking it
+  is_coloring_service boolean not null default false,  -- true = customer picks a hair color when booking it
   created_at       timestamptz not null default now(),
   unique (category_id, name)
 );
@@ -331,7 +331,7 @@ create trigger on_auth_user_created
 
 -- 3.2 Keep updated_at current
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   return new;
@@ -541,7 +541,7 @@ create trigger payments_validate before update on public.payments
 
 -- 3.8 COMMISSION payout: stamp who paid it and when
 create or replace function public.stamp_commission_payout()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   if new.status = 'paid' and old.status <> 'paid' then
     new.paid_at := coalesce(new.paid_at, now());
@@ -778,7 +778,7 @@ begin
     if not exists (select 1 from public.hair_colors where id = p_hair_color_id and is_active) then
       raise exception 'The selected hair color is not available';
     end if;
-    if not exists (select 1 from public.services where id = any (p_service_ids) and offers_color) then
+    if not exists (select 1 from public.services where id = any (p_service_ids) and is_coloring_service) then
       raise exception 'A hair color can only be chosen with a hair coloring service';
     end if;
   end if;
@@ -817,7 +817,7 @@ $$;
 -- =====================================================================
 
 -- 5.1 Public stylist list for the home page and booking (safe columns only, no email/phone).
-create or replace view public.public_stylists as
+create or replace view public.v_public_stylists as
 select e.id, p.full_name, coalesce(e.photo_url, p.avatar_url) as photo_url, e.specialty, e.years_experience, e.bio,
        coalesce(array_agg(es.service_id) filter (where es.service_id is not null), '{}') as service_ids,
        (select round(avg(r.rating), 1) from public.reviews r join public.appointments a on a.id = r.appointment_id
@@ -1122,7 +1122,7 @@ grant select, insert, update, delete on all tables in schema public to authentic
 revoke all on all tables in schema public from anon;
 grant select on public.service_categories, public.services, public.service_length_prices,
                public.hairstyle_categories, public.hairstyles, public.hairstyle_services, public.hair_colors,
-               public.employee_services, public.shop_settings, public.reviews, public.public_stylists to anon;
+               public.employee_services, public.shop_settings, public.reviews, public.v_public_stylists to anon;
 grant usage, select on all sequences in schema public to authenticated;
 
 -- The Edge Function (server side only) uses the service_role key. New Supabase projects no longer
@@ -1135,6 +1135,13 @@ revoke execute on function public.create_booking(bigint, timestamptz, bigint[], 
 grant execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text, bigint) to authenticated;
 grant execute on function public.get_available_slots(bigint, date, int) to anon, authenticated;
 revoke execute on function public.is_slot_bookable(bigint, timestamptz, timestamptz, bigint) from public, anon, authenticated;
+
+-- Trigger functions run automatically inside triggers; nobody needs to call them through the API.
+revoke execute on function public.handle_new_user(), public.sync_profile_from_auth(), public.set_updated_at(),
+  public.protect_profile_fields(), public.validate_appointment_change(), public.create_commission_on_complete(),
+  public.notify_appointment_change(), public.prepare_appointment_delete(), public.validate_payment_change(),
+  public.stamp_commission_payout(), public.handle_schedule_request()
+  from public, anon, authenticated;
 
 
 -- =====================================================================

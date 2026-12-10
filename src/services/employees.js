@@ -1,8 +1,8 @@
 import { supabase } from '../lib/supabaseClient'
 import { unwrap } from './unwrap'
 
-/** Public list used by the home page and booking (view: public_stylists). */
-export const listPublicStylists = () => unwrap(supabase.from('public_stylists').select('*').order('full_name'))
+/** Public list used by the home page and booking (view: v_public_stylists). */
+export const listPublicStylists = () => unwrap(supabase.from('v_public_stylists').select('*').order('full_name'))
 
 /** Admin list with profile info, services and performance numbers. */
 export const listEmployees = ({ search = '', status = '' } = {}) => {

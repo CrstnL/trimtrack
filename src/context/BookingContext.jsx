@@ -26,7 +26,7 @@ export function BookingProvider({ children }) {
     minutes: booking.services.reduce((sum, s) => sum + s.duration_minutes, 0),
     amount: booking.services.reduce((sum, s) => sum + priceOf(s), 0),
     needsLength: booking.services.some((s) => s.length_prices?.length),
-    needsColor: booking.services.some((s) => s.offers_color), // a coloring service is selected
+    needsColor: booking.services.some((s) => s.is_coloring_service), // a coloring service is selected
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [booking.services, booking.hairLength])
 

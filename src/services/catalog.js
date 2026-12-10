@@ -32,7 +32,7 @@ export async function saveService(service, lengthPrices = []) {
     price: service.price,
     duration_minutes: service.duration_minutes,
     is_active: service.is_active,
-    offers_color: service.offers_color ?? false,
+    is_coloring_service: service.is_coloring_service ?? false,
   }
   const saved = service.id
     ? await unwrap(supabase.from('services').update(row).eq('id', service.id).select().single())

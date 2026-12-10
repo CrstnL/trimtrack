@@ -77,7 +77,7 @@ where (c.name = 'Men''s Barbershop' and h.name in ('Low Fade', 'Mid Fade', 'High
 on conflict do nothing;
 
 -- Hair coloring services: the customer picks a hair color when booking these
-update public.services set offers_color = true where name in ('Hair Color', 'Hair Coloring');
+update public.services set is_coloring_service = true where name in ('Hair Color', 'Hair Coloring');
 
 -- Hair colors shown as swatches in booking step 2 (admin can add, hide or delete them)
 insert into public.hair_colors (name, hex_code, sort_order) values
