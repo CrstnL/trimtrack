@@ -7,6 +7,7 @@ export default function BookingSummary() {
   const rows = [
     ['Services', booking.services.map((s) => s.name).join(', ') || '---'],
     ['Hairstyle', booking.hairstyle?.name || '---'],
+    ...(totals.needsColor ? [['Hair color', booking.hairColor?.name || '---']] : []),
     ['Hair length', booking.hairLength ? booking.hairLength[0].toUpperCase() + booking.hairLength.slice(1) : '---'],
     ['Stylist', booking.stylist?.full_name || '---'],
     ['Date', booking.startAt ? formatDate(booking.startAt) : '---'],

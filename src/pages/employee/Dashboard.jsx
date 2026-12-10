@@ -55,7 +55,7 @@ export default function EmployeeDashboard() {
                 <Link to={`/employee/appointments/${a.id}`} className="min-w-0 hover:text-orange">
                   <p className="font-display text-xl tracking-wide">{formatTime(a.start_at)} – {formatTime(a.end_at)}</p>
                   <p className="truncate font-semibold">{a.customer_name}</p>
-                  <p className="truncate text-sm text-muted">{a.service_names}{a.hairstyle_name ? ` · ${a.hairstyle_name}` : ''}</p>
+                  <p className="truncate text-sm text-muted">{a.service_names}{a.hairstyle_name ? ` · ${a.hairstyle_name}` : ''}{a.hair_color_name ? ` · ${a.hair_color_name}` : ''}</p>
                 </Link>
                 <div className="flex flex-wrap items-center gap-2"><StatusBadge status={a.status} /><AppointmentActions a={a} role="employee" onChanged={() => { todays.reload(); upcoming.reload(); comm.reload() }} /></div>
               </div>

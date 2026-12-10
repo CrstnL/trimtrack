@@ -12,6 +12,7 @@ import { Textarea } from '../../components/ui/Field'
 import { PageLoader } from '../../components/ui/Spinner'
 import CancelBookingDialog from '../../components/booking/CancelBookingDialog'
 import { formatDateTime, formatDuration, formatPeso } from '../../utils/format'
+import HairColorSwatch from '../../components/booking/HairColorSwatch'
 
 export default function BookingDetails() {
   const { id } = useParams()
@@ -44,6 +45,7 @@ export default function BookingDetails() {
           <Row k="Stylist">{a.employee_name}</Row>
           <Row k="Schedule">{formatDateTime(a.start_at)}</Row>
           <Row k="Duration">{formatDuration(a.total_minutes)}</Row>
+          {a.hair_color_name && <Row k="Hair color"><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></Row>}
           {a.hair_length && <Row k="Hair length"><span className="capitalize">{a.hair_length}</span></Row>}
           {a.notes && <Row k="Notes">{a.notes}</Row>}
           <Row k="Total cost">{formatPeso(a.total_amount)}</Row>

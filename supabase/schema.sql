@@ -72,6 +72,7 @@ create table public.services (
   price            numeric(10, 2) not null check (price > 0),
   duration_minutes int not null check (duration_minutes > 0),
   is_active        boolean not null default true,
+  offers_color     boolean not null default false,  -- true = customer picks a hair color when booking it
   created_at       timestamptz not null default now(),
   unique (category_id, name)
 );
@@ -120,12 +121,23 @@ create table public.hairstyle_services (
   primary key (hairstyle_id, service_id)
 );
 
+-- 1.9b hair_colors: colors a customer can pick when booking a coloring service (admin managed)
+create table public.hair_colors (
+  id         bigint generated always as identity primary key,
+  name       text not null unique check (length(trim(name)) > 0),
+  hex_code   text not null check (hex_code ~ '^#[0-9A-Fa-f]{6}$'),  -- swatch shown to the customer
+  is_active  boolean not null default true,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
 -- 1.10 appointments: one booking (the main transaction)
 create table public.appointments (
   id                   bigint generated always as identity primary key,
   customer_id          uuid not null references public.profiles (id) on delete restrict,
   employee_id          bigint not null references public.employees (id) on delete restrict,
   hairstyle_id         bigint references public.hairstyles (id) on delete set null,
+  hair_color_id        bigint references public.hair_colors (id) on delete set null,
   start_at             timestamptz not null,
   end_at               timestamptz not null,
   status               text not null default 'pending'
@@ -717,7 +729,8 @@ create or replace function public.create_booking(
   p_hairstyle_id bigint default null,
   p_hair_length text default null,
   p_notes text default null,
-  p_reference_image_path text default null)
+  p_reference_image_path text default null,
+  p_hair_color_id bigint default null)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare
   v_uid uuid := auth.uid();
@@ -760,6 +773,16 @@ begin
     raise exception 'The selected hairstyle does not match the selected services';
   end if;
 
+  -- the hair color (optional) must be active, and only for services that do coloring
+  if p_hair_color_id is not null then
+    if not exists (select 1 from public.hair_colors where id = p_hair_color_id and is_active) then
+      raise exception 'The selected hair color is not available';
+    end if;
+    if not exists (select 1 from public.services where id = any (p_service_ids) and offers_color) then
+      raise exception 'A hair color can only be chosen with a hair coloring service';
+    end if;
+  end if;
+
   select sum(duration_minutes) into v_duration from public.services where id = any (p_service_ids);
   v_end := p_start_at + make_interval(mins => v_duration);
 
@@ -767,8 +790,8 @@ begin
     raise exception 'That time slot is no longer available. Please choose another time.';
   end if;
 
-  insert into public.appointments (customer_id, employee_id, hairstyle_id, start_at, end_at, hair_length, notes, reference_image_path)
-  values (v_uid, p_employee_id, p_hairstyle_id, p_start_at, v_end, p_hair_length, nullif(trim(p_notes), ''), p_reference_image_path)
+  insert into public.appointments (customer_id, employee_id, hairstyle_id, hair_color_id, start_at, end_at, hair_length, notes, reference_image_path)
+  values (v_uid, p_employee_id, p_hairstyle_id, p_hair_color_id, p_start_at, v_end, p_hair_length, nullif(trim(p_notes), ''), p_reference_image_path)
   returning id into v_id;
 
   -- price at booking: the hair-length price if the service has one, otherwise the normal price
@@ -818,17 +841,19 @@ select a.id, a.start_at, a.end_at, a.status, a.status_reason, a.created_at, a.no
        sum(aps.price_at_booking) as total_amount,
        sum(aps.duration_at_booking)::int as total_minutes,
        pay.id as payment_id, pay.status as payment_status, pay.method as payment_method, pay.paid_at, pay.receipt_no,
-       (select r.rating from public.reviews r where r.appointment_id = a.id) as rating
+       (select r.rating from public.reviews r where r.appointment_id = a.id) as rating,
+       a.hair_color_id, hc.name as hair_color_name, hc.hex_code as hair_color_hex  -- added last (views can only grow at the end)
 from public.appointments a
 join public.profiles c on c.id = a.customer_id
 join public.employees e on e.id = a.employee_id
 join public.profiles ep on ep.id = e.profile_id
 left join public.hairstyles h on h.id = a.hairstyle_id
+left join public.hair_colors hc on hc.id = a.hair_color_id
 join public.appointment_services aps on aps.appointment_id = a.id
 join public.services s on s.id = aps.service_id
 left join public.payments pay on pay.appointment_id = a.id
 where public.is_admin() or a.customer_id = auth.uid() or a.employee_id = public.current_employee_id()
-group by a.id, c.full_name, c.email, c.contact_number, ep.full_name, h.name, h.image_url,
+group by a.id, c.full_name, c.email, c.contact_number, ep.full_name, h.name, h.image_url, hc.name, hc.hex_code,
          pay.id, pay.status, pay.method, pay.paid_at, pay.receipt_no;
 
 -- 5.3 Commission with its DERIVED amount (total of services x rate).
@@ -903,6 +928,7 @@ alter table public.services              enable row level security;
 alter table public.service_length_prices enable row level security;
 alter table public.employee_services     enable row level security;
 alter table public.hairstyle_categories  enable row level security;
+alter table public.hair_colors           enable row level security;
 alter table public.hairstyles            enable row level security;
 alter table public.hairstyle_services    enable row level security;
 alter table public.appointments          enable row level security;
@@ -956,6 +982,11 @@ create policy "hairstyles: public reads active, admin reads all" on public.hairs
 create policy "hairstyles: admin insert" on public.hairstyles for insert to authenticated with check (public.is_admin());
 create policy "hairstyles: admin update" on public.hairstyles for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "hairstyles: admin delete" on public.hairstyles for delete to authenticated using (public.is_admin());
+
+create policy "hair_colors: public reads active, admin reads all" on public.hair_colors for select to anon, authenticated using (is_active or public.is_admin());
+create policy "hair_colors: admin insert" on public.hair_colors for insert to authenticated with check (public.is_admin());
+create policy "hair_colors: admin update" on public.hair_colors for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "hair_colors: admin delete" on public.hair_colors for delete to authenticated using (public.is_admin());
 
 create policy "hairstyle_services: public read" on public.hairstyle_services for select to anon, authenticated using (true);
 create policy "hairstyle_services: admin insert" on public.hairstyle_services for insert to authenticated with check (public.is_admin());
@@ -1090,7 +1121,7 @@ grant select, insert, update, delete on all tables in schema public to authentic
 -- anon (not logged in) may only read the public catalog
 revoke all on all tables in schema public from anon;
 grant select on public.service_categories, public.services, public.service_length_prices,
-               public.hairstyle_categories, public.hairstyles, public.hairstyle_services,
+               public.hairstyle_categories, public.hairstyles, public.hairstyle_services, public.hair_colors,
                public.employee_services, public.shop_settings, public.reviews, public.public_stylists to anon;
 grant usage, select on all sequences in schema public to authenticated;
 
@@ -1100,8 +1131,8 @@ grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 
-revoke execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text) from public, anon;
-grant execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text) to authenticated;
+revoke execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text, bigint) from public, anon;
+grant execute on function public.create_booking(bigint, timestamptz, bigint[], bigint, text, text, text, bigint) to authenticated;
 grant execute on function public.get_available_slots(bigint, date, int) to anon, authenticated;
 revoke execute on function public.is_slot_bookable(bigint, timestamptz, timestamptz, bigint) from public, anon, authenticated;
 

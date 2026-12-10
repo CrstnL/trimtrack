@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
  */
 const BookingContext = createContext(null)
 const KEY = 'trimtrack-booking'
-const empty = { services: [], hairstyle: null, hairLength: '', notes: '', referencePath: null, referenceName: '', stylist: null, date: '', startAt: null }
+const empty = { services: [], hairstyle: null, hairLength: '', hairColor: null, notes: '', referencePath: null, referenceName: '', stylist: null, date: '', startAt: null }
 
 export function BookingProvider({ children }) {
   const [booking, setBooking] = useState(() => {
@@ -26,6 +26,7 @@ export function BookingProvider({ children }) {
     minutes: booking.services.reduce((sum, s) => sum + s.duration_minutes, 0),
     amount: booking.services.reduce((sum, s) => sum + priceOf(s), 0),
     needsLength: booking.services.some((s) => s.length_prices?.length),
+    needsColor: booking.services.some((s) => s.offers_color), // a coloring service is selected
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [booking.services, booking.hairLength])
 

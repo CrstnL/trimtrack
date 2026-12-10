@@ -77,7 +77,7 @@ function ServiceForm({ service, categories, onClose, onSaved }) {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     defaultValues: {
       category_id: service.category_id ?? '', name: service.name ?? '', description: service.description ?? '',
-      price: service.price ?? '', duration_minutes: service.duration_minutes ?? '', is_active: service.is_active ?? true,
+      price: service.price ?? '', duration_minutes: service.duration_minutes ?? '', is_active: service.is_active ?? true, offers_color: service.offers_color ?? false,
       short: lp('short'), medium: lp('medium'), long: lp('long'),
     },
   })
@@ -106,6 +106,7 @@ function ServiceForm({ service, categories, onClose, onSaved }) {
           </div>
         </fieldset>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-orange" {...register('is_active')} /> Active (customers can book it)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-orange" {...register('offers_color')} /> Hair coloring service (customer picks a hair color)</label>
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" loading={isSubmitting}>Save</Button></div>
       </form>
     </Modal>

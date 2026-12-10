@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button'
 import { PageLoader } from '../../components/ui/Spinner'
 import AppointmentActions from '../../components/booking/AppointmentActions'
 import { formatDateTime, formatDuration, formatPeso } from '../../utils/format'
+import HairColorSwatch from '../../components/booking/HairColorSwatch'
 
 /** Appointment details for admins and the assigned employee: request, hairstyle, reference photo, actions. */
 export default function AppointmentDetail() {
@@ -38,6 +39,7 @@ export default function AppointmentDetail() {
           <Row k="Customer">{a.customer_name}</Row>
           <Row k="Contact">{a.customer_contact || '—'} · {a.customer_email}</Row>
           <Row k="Hairstyle">{a.hairstyle_name || 'No specific style'}</Row>
+          {a.hair_color_name && <Row k="Hair color"><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></Row>}
           <Row k="Hair length"><span className="capitalize">{a.hair_length || '—'}</span></Row>
           <Row k="Notes">{a.notes || '—'}</Row>
           {role === 'admin' && <Row k="Total">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} className="ml-1" /></Row>}

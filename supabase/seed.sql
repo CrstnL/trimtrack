@@ -75,3 +75,14 @@ join public.service_categories c on c.id = s.category_id
 where (c.name = 'Men''s Barbershop' and h.name in ('Low Fade', 'Mid Fade', 'High Fade', 'Classic Taper', 'Buzz Cut', 'Crew Cut', 'Two-Block', 'Wolf Cut'))
    or (c.name = 'Women''s Salon'   and h.name in ('Wolf Cut', 'Classic Bob', 'Layered Cut'))
 on conflict do nothing;
+
+-- Hair coloring services: the customer picks a hair color when booking these
+update public.services set offers_color = true where name in ('Hair Color', 'Hair Coloring');
+
+-- Hair colors shown as swatches in booking step 2 (admin can add, hide or delete them)
+insert into public.hair_colors (name, hex_code, sort_order) values
+  ('Natural Black', '#1C1A1A', 1), ('Dark Brown', '#3B2A20', 2), ('Chestnut Brown', '#6B3E26', 3),
+  ('Caramel', '#A0652D', 4), ('Honey Blonde', '#C99A55', 5), ('Platinum Blonde', '#E6DCC8', 6),
+  ('Ash Gray', '#9C9C9C', 7), ('Burgundy', '#6D1F2F', 8), ('Copper Red', '#B4532A', 9),
+  ('Pastel Pink', '#E7A6B8', 10), ('Ice Blue', '#A9C6DD', 11), ('Violet', '#6A4C93', 12)
+on conflict (name) do nothing;

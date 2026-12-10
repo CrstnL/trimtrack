@@ -6,6 +6,7 @@ import useAsync from '../../hooks/useAsync'
 import useDebounce from '../../hooks/useDebounce'
 import { deleteHairstyle, deleteHairstyleCategory, listHairstyleCategories, listHairstyles, saveHairstyle, saveHairstyleCategory } from '../../services/hairstyles'
 import { listServices } from '../../services/catalog'
+import { deleteHairColor, listHairColors, saveHairColor } from '../../services/hairColors'
 import { uploadPublicImage } from '../../services/storage'
 import PageHeader from '../../components/ui/PageHeader'
 import SearchFilterBar from '../../components/ui/SearchFilterBar'
@@ -24,6 +25,7 @@ export default function AdminHairstyles() {
   const [editing, setEditing] = useState(null)
   const [toDelete, setToDelete] = useState(null)
   const [catsOpen, setCatsOpen] = useState(false)
+  const [colorsOpen, setColorsOpen] = useState(false)
   const q = useDebounce(search)
   const cats = useAsync(listHairstyleCategories)
   const services = useAsync(() => listServices())
@@ -36,6 +38,7 @@ export default function AdminHairstyles() {
   return (
     <div>
       <PageHeader eyebrow="Manage" title="Hairstyles" actions={<>
+        <Button variant="outline" size="sm" onClick={() => setColorsOpen(true)}>Hair colors</Button>
         <Button variant="outline" size="sm" onClick={() => setCatsOpen(true)}>Categories</Button>
         <Button size="sm" onClick={() => setEditing({})}><Plus size={14} /> Add hairstyle</Button>
       </>} />
@@ -64,6 +67,9 @@ export default function AdminHairstyles() {
       <ConfirmDialog open={!!toDelete} danger title="Remove hairstyle" confirmLabel="Remove" message={`Remove "${toDelete?.name}" from the gallery? Past bookings keep their record.`} onCancel={() => setToDelete(null)} onConfirm={remove} />
       <Modal open={catsOpen} onClose={() => setCatsOpen(false)} title="Hairstyle categories">
         <CategoryList categories={cats.data ?? []} reload={cats.reload} />
+      </Modal>
+      <Modal open={colorsOpen} onClose={() => setColorsOpen(false)} title="Hair colors">
+        <HairColorList />
       </Modal>
     </div>
   )
@@ -142,6 +148,48 @@ function CategoryList({ categories, reload }) {
       </div>
       <ConfirmDialog open={!!toDelete} danger title="Delete category" confirmLabel="Delete" message={`Delete "${toDelete?.name}"?`} onCancel={() => setToDelete(null)}
         onConfirm={async () => { try { await deleteHairstyleCategory(toDelete.id); reload() } catch (e) { toast.error(e.message) } setToDelete(null) }} />
+    </>
+  )
+}
+
+/** Colors customers can pick when they book a service marked "Hair coloring service". */
+function HairColorList() {
+  const { data, loading, reload } = useAsync(listHairColors)
+  const [name, setName] = useState('')
+  const [hex, setHex] = useState('#6B3E26')
+  const [toDelete, setToDelete] = useState(null)
+  const run = async (fn, msg) => { try { await fn(); if (msg) toast.success(msg); reload() } catch (e) { toast.error(e.message) } }
+  const add = () => {
+    if (!name.trim()) return toast.error('Enter a color name')
+    run(async () => { await saveHairColor({ name, hex_code: hex, sort_order: (data?.length ?? 0) + 1 }); setName('') }, 'Hair color added')
+  }
+  return (
+    <>
+      <p className="mb-3 text-xs text-muted">Shown to customers who book a hair coloring service. Hidden colors stay on past bookings.</p>
+      {loading ? <PageLoader /> : (
+        <ul className="mb-4 max-h-80 divide-y divide-orange/15 overflow-y-auto">
+          {(data ?? []).map((c) => (
+            <li key={c.id} className={`flex items-center gap-3 py-2 text-sm ${c.is_active ? '' : 'opacity-50'}`}>
+              <span className="size-6 shrink-0 rounded-full border border-cream/40" style={{ backgroundColor: c.hex_code }} aria-hidden="true" />
+              <span className="flex-1">{c.name} <span className="text-xs text-muted">{c.hex_code}</span></span>
+              <button onClick={() => run(() => saveHairColor({ ...c, is_active: !c.is_active }), c.is_active ? 'Color hidden' : 'Color shown')}
+                className="text-xs text-orange hover:underline">{c.is_active ? 'Hide' : 'Show'}</button>
+              <button onClick={() => setToDelete(c)} className="text-muted hover:text-red-400" aria-label={`Delete ${c.name}`}><Trash2 size={15} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-end gap-2">
+        <label className="shrink-0">
+          <span className="label">Color</span>
+          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-10 w-12 cursor-pointer rounded border border-orange/60 bg-raised p-1" aria-label="Pick color" />
+        </label>
+        <Input className="flex-1" label="Name" placeholder="e.g. Rose Gold" value={name} onChange={(e) => setName(e.target.value)} />
+        <Button size="sm" onClick={add}>Add</Button>
+      </div>
+      <ConfirmDialog open={!!toDelete} danger title="Delete hair color" confirmLabel="Delete"
+        message={`Delete "${toDelete?.name}"? Past bookings with this color will no longer show it. Use Hide to keep it on old bookings.`}
+        onCancel={() => setToDelete(null)} onConfirm={() => { run(() => deleteHairColor(toDelete.id), 'Hair color deleted'); setToDelete(null) }} />
     </>
   )
 }

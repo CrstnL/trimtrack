@@ -34,6 +34,7 @@ export const createBooking = (b) =>
       p_hair_length: b.hairLength || null,
       p_notes: b.notes || null,
       p_reference_image_path: b.referencePath ?? null,
+      p_hair_color_id: b.hairColorId ?? null,
     }),
   )
 

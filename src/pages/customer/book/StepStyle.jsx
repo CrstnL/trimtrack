@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { Check, ImagePlus, X } from 'lucide-react'
 import useAsync from '../../../hooks/useAsync'
 import { listHairstyles } from '../../../services/hairstyles'
+import { listHairColors } from '../../../services/hairColors'
 import { uploadReference } from '../../../services/storage'
 import { useBooking } from '../../../context/BookingContext'
 import { useAuth } from '../../../context/AuthContext'
@@ -11,13 +12,14 @@ import { Select, Textarea } from '../../../components/ui/Field'
 import StepNav from '../../../components/booking/StepNav'
 import { Navigate } from 'react-router-dom'
 
-/** Step 2: hairstyle (only styles linked to the chosen services), hair length, notes, reference photo. */
+/** Step 2: hairstyle (only styles linked to the chosen services), hair color (coloring services only), hair length, notes, reference photo. */
 export default function StepStyle() {
   const { booking, update, totals } = useBooking()
   const { user } = useAuth()
   const [uploading, setUploading] = useState(false)
   const serviceIds = booking.services.map((s) => s.id)
   const { data: styles, loading } = useAsync(() => listHairstyles({ serviceIds }), [serviceIds.join(',')])
+  const colors = useAsync(() => (totals.needsColor ? listHairColors() : Promise.resolve([])), [totals.needsColor])
 
   if (!booking.services.length) return <Navigate to="/book/services" replace />
 
@@ -58,6 +60,29 @@ export default function StepStyle() {
           })}
         </div>
       ) : <p className="mb-6 rounded-lg border border-dashed border-orange/40 p-4 text-sm text-muted">No hairstyle options for the selected services. You can still add notes or a photo.</p>}
+
+      {totals.needsColor && (
+        <fieldset className="mb-6">
+          <legend className="mb-1 text-base font-semibold">Choose your hair color</legend>
+          <p className="mb-3 text-sm text-muted">Optional. Pick the shade you want; your stylist will confirm it with you at the shop.</p>
+          {colors.loading ? <PageLoader /> : (
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+              {(colors.data ?? []).map((c) => {
+                const on = booking.hairColor?.id === c.id
+                return (
+                  <button key={c.id} type="button" aria-pressed={on} title={c.name}
+                    onClick={() => update({ hairColor: on ? null : { id: c.id, name: c.name, hex_code: c.hex_code } })}
+                    className={`relative flex flex-col items-center gap-1.5 rounded-lg border-2 p-2 text-center text-xs transition ${on ? 'border-orange bg-orange/10' : 'border-transparent bg-raised hover:border-orange/60'}`}>
+                    <span className="block size-11 rounded-full border border-cream/40 shadow-inner" style={{ backgroundColor: c.hex_code }} />
+                    <span className={on ? 'font-semibold text-orange' : 'text-cream'}>{c.name}</span>
+                    {on && <Check className="absolute right-1 top-1 rounded-full bg-orange p-0.5 text-ink" size={16} />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </fieldset>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label={`Hair length${totals.needsLength ? ' (sets the price)' : ''}`} value={booking.hairLength}

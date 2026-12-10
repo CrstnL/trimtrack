@@ -6,10 +6,11 @@ import { useBooking } from '../../../context/BookingContext'
 import StepNav from '../../../components/booking/StepNav'
 import ConfirmDialog from '../../../components/ui/ConfirmDialog'
 import { formatPeso } from '../../../utils/format'
+import HairColorSwatch from '../../../components/booking/HairColorSwatch'
 
 /** Step 5: review, then create the booking with the create_booking database function. */
 export default function StepReview() {
-  const { booking, priceOf } = useBooking()
+  const { booking, priceOf, totals } = useBooking()
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -27,6 +28,7 @@ export default function StepReview() {
         hairLength: booking.hairLength,
         notes: booking.notes,
         referencePath: booking.referencePath,
+        hairColorId: totals.needsColor ? booking.hairColor?.id : null,
       })
       toast.success('Booking submitted!')
       // Go to the confirmation page FIRST. The wizard is cleared there, because clearing it
@@ -55,6 +57,9 @@ export default function StepReview() {
           <img src={booking.hairstyle.image_url} alt="" className="size-14 rounded-lg object-cover" />
           <p className="text-sm">Hairstyle: <strong>{booking.hairstyle.name}</strong></p>
         </div>
+      )}
+      {totals.needsColor && booking.hairColor && (
+        <p className="mt-3 flex items-center gap-2 text-sm">Hair color: <HairColorSwatch name={booking.hairColor.name} hex={booking.hairColor.hex_code} className="font-semibold" /></p>
       )}
       {booking.notes && <p className="mt-3 text-sm text-muted">Notes: {booking.notes}</p>}
       {booking.referenceName && <p className="mt-1 text-sm text-muted">Reference photo: {booking.referenceName}</p>}

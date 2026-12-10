@@ -8,6 +8,7 @@ import { PageLoader } from '../../../components/ui/Spinner'
 import StatusBadge from '../../../components/ui/StatusBadge'
 import Button from '../../../components/ui/Button'
 import { formatDateTime, formatDuration, formatPeso } from '../../../utils/format'
+import HairColorSwatch from '../../../components/booking/HairColorSwatch'
 
 /** Shown right after booking: the saved record and its status (read back from the database). */
 export default function BookingConfirmed() {
@@ -28,6 +29,7 @@ export default function BookingConfirmed() {
         <div className="flex justify-between"><dt className="text-muted">Status</dt><dd><StatusBadge status={a.status} /></dd></div>
         <div className="flex justify-between gap-4"><dt className="text-muted">Services</dt><dd className="text-right">{a.service_names}</dd></div>
         {a.hairstyle_name && <div className="flex justify-between"><dt className="text-muted">Hairstyle</dt><dd>{a.hairstyle_name}</dd></div>}
+        {a.hair_color_name && <div className="flex justify-between"><dt className="text-muted">Hair color</dt><dd><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></dd></div>}
         <div className="flex justify-between"><dt className="text-muted">Stylist</dt><dd>{a.employee_name}</dd></div>
         <div className="flex justify-between"><dt className="text-muted">Schedule</dt><dd>{formatDateTime(a.start_at)}</dd></div>
         <div className="flex justify-between"><dt className="text-muted">Duration</dt><dd>{formatDuration(a.total_minutes)}</dd></div>

@@ -11,6 +11,7 @@ import AppointmentActions from '../../components/booking/AppointmentActions'
 import { Input, Select } from '../../components/ui/Field'
 import { APPOINTMENT_STATUSES, STATUS_LABELS } from '../../constants/statuses'
 import { formatDateTime } from '../../utils/format'
+import HairColorSwatch from '../../components/booking/HairColorSwatch'
 
 /** The employee's assigned appointments only (the database view filters the rows). Prices are not shown to staff. */
 export default function EmployeeAppointments() {
@@ -26,6 +27,7 @@ export default function EmployeeAppointments() {
     { key: 'customer_name', label: 'Customer' },
     { key: 'service_names', label: 'Services', render: (a) => <span className="line-clamp-2">{a.service_names}</span> },
     { key: 'hairstyle_name', label: 'Hairstyle', render: (a) => a.hairstyle_name || '—' },
+    { key: 'hair_color_name', label: 'Hair color', render: (a) => a.hair_color_name ? <HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /> : '—' },
     { key: 'start_at', label: 'Schedule', render: (a) => formatDateTime(a.start_at) },
     { key: 'status', label: 'Status', render: (a) => <StatusBadge status={a.status} /> },
     { key: 'actions', label: 'Actions', render: (a) => <AppointmentActions a={a} role="employee" onChanged={reload} /> },
