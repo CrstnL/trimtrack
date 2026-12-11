@@ -37,6 +37,7 @@ create table public.profiles (
   avatar_url     text,
   is_active      boolean not null default true,
   email_verified_at timestamptz,  -- copy of auth.users.email_confirmed_at, set only by trigger 3.11
+  marketing_opt_out boolean not null default false,  -- true = no reminder/promo emails
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
@@ -146,6 +147,7 @@ create table public.appointments (
   notes                text,
   reference_image_path text,
   status_reason        text,
+  discount_amount      numeric(10, 2) not null default 0 check (discount_amount >= 0),  -- welcome-back discount (payments.amount already has it subtracted)
   created_at           timestamptz not null default now(),   -- "date and time booked"
   updated_at           timestamptz not null default now(),
   check (end_at > start_at),
@@ -267,6 +269,8 @@ create table public.shop_settings (
   slot_interval_minutes     int not null default 30 check (slot_interval_minutes in (15, 30, 60)),
   cancellation_cutoff_hours int not null default 2 check (cancellation_cutoff_hours >= 0),
   default_commission_rate   numeric(5, 2) not null default 40 check (default_commission_rate between 0 and 100),
+  winback_discount_percent  numeric(5, 2) not null default 10 check (winback_discount_percent between 1 and 100),  -- welcome-back promo
+  winback_valid_days        int not null default 14 check (winback_valid_days between 1 and 365),
   updated_at                timestamptz not null default now(),
   check (closing_time > opening_time),
   check ((break_start is null and break_end is null) or (break_end > break_start))
@@ -628,6 +632,117 @@ create trigger on_auth_user_synced
   after insert or update of email, email_confirmed_at on auth.users
   for each row execute function public.sync_profile_from_auth();
 
+-- 3.12 Welcome-back promo (instructor suggestion): 30 days after a customer's last completed
+-- visit (and no booking since), pg_cron creates a one-time discount; create_booking applies it
+-- automatically; the send-promo-emails Edge Function emails it.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+create table public.customer_promos (
+  id                    bigint generated always as identity primary key,
+  customer_id           uuid not null references public.profiles (id) on delete cascade,
+  source_appointment_id bigint unique references public.appointments (id) on delete set null,  -- the visit that triggered it; unique = one promo per visit
+  code                  text not null unique,
+  discount_percent      numeric(5, 2) not null check (discount_percent between 1 and 100),
+  issued_at             timestamptz not null default now(),
+  expires_at            timestamptz not null,
+  used_appointment_id   bigint references public.appointments (id) on delete set null,
+  email_sent_at         timestamptz,
+  unsubscribe_token     uuid not null default gen_random_uuid() unique,
+  check (expires_at > issued_at)
+);
+create index customer_promos_customer_idx on public.customer_promos (customer_id);
+
+alter table public.customer_promos enable row level security;
+create policy "customer_promos: read own or admin reads all" on public.customer_promos
+  for select to authenticated using (customer_id = auth.uid() or public.is_admin());
+grant select on public.customer_promos to authenticated;
+grant all on public.customer_promos to service_role;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on all sequences in schema public to service_role;
+
+-- Create the promos. Runs daily (pg_cron). Only customers whose LAST completed visit ended 30+ days
+-- ago and who have not booked anything since, who are verified, active and not opted out.
+create or replace function public.issue_winback_promos()
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  v_pct numeric;
+  v_days int;
+  v_n int := 0;
+  v_expires timestamptz;
+begin
+  select winback_discount_percent, winback_valid_days into v_pct, v_days from public.shop_settings where id = 1;
+  if v_pct is null then v_pct := 10; v_days := 14; end if;
+
+  for r in
+    select l.customer_id, l.id as appt_id
+    from (
+      select distinct on (a.customer_id) a.customer_id, a.id, a.end_at
+      from public.appointments a
+      where a.status = 'completed'
+      order by a.customer_id, a.end_at desc
+    ) l
+    join public.profiles p on p.id = l.customer_id
+    where l.end_at <= now() - interval '30 days'
+      and p.role = 'customer' and p.is_active and not p.marketing_opt_out and p.email_verified_at is not null
+      and not exists (select 1 from public.appointments b
+                      where b.customer_id = l.customer_id and b.start_at > l.end_at and b.status not in ('cancelled', 'rejected'))
+      and not exists (select 1 from public.customer_promos cp where cp.source_appointment_id = l.id)
+      and not exists (select 1 from public.customer_promos cp
+                      where cp.customer_id = l.customer_id and cp.used_appointment_id is null and cp.expires_at > now())
+  loop
+    v_expires := now() + make_interval(days => v_days);
+    insert into public.customer_promos (customer_id, source_appointment_id, code, discount_percent, expires_at)
+    values (r.customer_id, r.appt_id, 'COMEBACK-' || upper(substr(md5(random()::text || r.appt_id::text), 1, 6)), v_pct, v_expires);
+
+    insert into public.notifications (user_id, type, message)
+    values (r.customer_id, 'reminder',
+      'It has been a month since your last visit. Book again and enjoy ' || trim(trailing '.' from trim(trailing '0' from v_pct::text)) ||
+      '% off, applied automatically. Valid until ' || to_char(v_expires at time zone 'Asia/Manila', 'Mon DD, YYYY') || '.');
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+revoke execute on function public.issue_winback_promos() from public, anon, authenticated;
+
+-- A cancelled or rejected booking gives its unexpired promo back
+create or replace function public.release_promo_on_cancel()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status in ('cancelled', 'rejected') and old.status not in ('cancelled', 'rejected') then
+    update public.customer_promos set used_appointment_id = null
+    where used_appointment_id = new.id and expires_at > now();
+  end if;
+  return new;
+end;
+$$;
+create trigger appointments_release_promo after update of status on public.appointments
+  for each row execute function public.release_promo_on_cancel();
+revoke execute on function public.release_promo_on_cancel() from public, anon, authenticated;
+
+-- Unsubscribe link in the email (works without logging in; the token is a secret random id)
+create or replace function public.unsubscribe_marketing(p_token uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_customer uuid;
+begin
+  select customer_id into v_customer from public.customer_promos where unsubscribe_token = p_token;
+  if v_customer is null then return false; end if;
+  update public.profiles set marketing_opt_out = true where id = v_customer;
+  return true;
+end;
+$$;
+revoke execute on function public.unsubscribe_marketing(uuid) from public;
+grant execute on function public.unsubscribe_marketing(uuid) to anon, authenticated;
+
+-- Daily jobs (Asia/Manila 9:00 AM = 01:00 UTC): create promos, then email the new ones.
+select cron.schedule('trimtrack-winback-issue', '0 1 * * *', $cron$select public.issue_winback_promos()$cron$);
+select cron.schedule('trimtrack-winback-email', '5 1 * * *', $cron$select net.http_post(
+  url := 'https://<your-project-ref>.supabase.co/functions/v1/send-promo-emails',
+  headers := '{"Content-Type": "application/json"}'::jsonb,
+  body := '{}'::jsonb)$cron$);
+
 -- =====================================================================
 -- 4. BOOKING FUNCTIONS (called from React with supabase.rpc(...))
 -- =====================================================================
@@ -739,6 +854,9 @@ declare
   v_total numeric(10, 2);
   v_end timestamptz;
   v_id bigint;
+  v_subtotal numeric(10, 2);
+  v_discount numeric(10, 2) := 0;
+  v_promo public.customer_promos%rowtype;
 begin
   if v_uid is null or public.current_role_name() is distinct from 'customer' then
     raise exception 'Only active customer accounts can book';
@@ -790,9 +908,27 @@ begin
     raise exception 'That time slot is no longer available. Please choose another time.';
   end if;
 
-  insert into public.appointments (customer_id, employee_id, hairstyle_id, hair_color_id, start_at, end_at, hair_length, notes, reference_image_path)
-  values (v_uid, p_employee_id, p_hairstyle_id, p_hair_color_id, p_start_at, v_end, p_hair_length, nullif(trim(p_notes), ''), p_reference_image_path)
+  -- price before discount: hair-length price if the service has one, otherwise the normal price
+  select sum(coalesce(lp.price, s.price)) into v_subtotal
+  from public.services s
+  left join public.service_length_prices lp on lp.service_id = s.id and lp.hair_length = p_hair_length
+  where s.id = any (p_service_ids);
+
+  -- welcome-back promo: the customer's oldest unused, unexpired promo is applied automatically
+  select * into v_promo from public.customer_promos
+  where customer_id = v_uid and used_appointment_id is null and expires_at > now()
+  order by expires_at limit 1 for update;
+  if found then
+    v_discount := round(v_subtotal * v_promo.discount_percent / 100, 2);
+  end if;
+
+  insert into public.appointments (customer_id, employee_id, hairstyle_id, hair_color_id, start_at, end_at, hair_length, notes, reference_image_path, discount_amount)
+  values (v_uid, p_employee_id, p_hairstyle_id, p_hair_color_id, p_start_at, v_end, p_hair_length, nullif(trim(p_notes), ''), p_reference_image_path, v_discount)
   returning id into v_id;
+
+  if v_promo.id is not null then
+    update public.customer_promos set used_appointment_id = v_id where id = v_promo.id;
+  end if;
 
   -- price at booking: the hair-length price if the service has one, otherwise the normal price
   insert into public.appointment_services (appointment_id, service_id, price_at_booking, duration_at_booking)
@@ -801,7 +937,7 @@ begin
   left join public.service_length_prices lp on lp.service_id = s.id and lp.hair_length = p_hair_length
   where s.id = any (p_service_ids);
 
-  select sum(price_at_booking) into v_total from public.appointment_services where appointment_id = v_id;
+  select sum(price_at_booking) - v_discount into v_total from public.appointment_services where appointment_id = v_id;
   insert into public.payments (appointment_id, amount) values (v_id, v_total);
 
   return v_id;
@@ -842,7 +978,8 @@ select a.id, a.start_at, a.end_at, a.status, a.status_reason, a.created_at, a.no
        sum(aps.duration_at_booking)::int as total_minutes,
        pay.id as payment_id, pay.status as payment_status, pay.method as payment_method, pay.paid_at, pay.receipt_no,
        (select r.rating from public.reviews r where r.appointment_id = a.id) as rating,
-       a.hair_color_id, hc.name as hair_color_name, hc.hex_code as hair_color_hex  -- added last (views can only grow at the end)
+       a.hair_color_id, hc.name as hair_color_name, hc.hex_code as hair_color_hex,
+       a.discount_amount  -- added last (views can only grow at the end)
 from public.appointments a
 join public.profiles c on c.id = a.customer_id
 join public.employees e on e.id = a.employee_id
@@ -853,7 +990,7 @@ join public.appointment_services aps on aps.appointment_id = a.id
 join public.services s on s.id = aps.service_id
 left join public.payments pay on pay.appointment_id = a.id
 where public.is_admin() or a.customer_id = auth.uid() or a.employee_id = public.current_employee_id()
-group by a.id, c.full_name, c.email, c.contact_number, ep.full_name, h.name, h.image_url, hc.name, hc.hex_code,
+group by a.id, a.discount_amount, c.full_name, c.email, c.contact_number, ep.full_name, h.name, h.image_url, hc.name, hc.hex_code,
          pay.id, pay.status, pay.method, pay.paid_at, pay.receipt_no;
 
 -- 5.3 Commission with its DERIVED amount (total of services x rate).

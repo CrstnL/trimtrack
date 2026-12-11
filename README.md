@@ -71,6 +71,20 @@ start / complete appointments, weekly schedule and blocked times, schedule or ti
   trigger. Nobody can change it through the API (trigger `protect_profile_fields`), so the frontend can never mark an account verified.
 * Admin and employee accounts are created by the admin through the Edge Function and are confirmed at creation.
 
+### Welcome-back reminder and discount
+
+Suggested by the instructor: about a month after a customer's last visit, remind them to come back with a discount.
+
+* `pg_cron` runs `issue_winback_promos()` daily at 9:00 AM (Manila). For every verified, active customer whose **last completed
+  appointment ended 30+ days ago**, with no booking since and who has not opted out, it creates a row in `customer_promos`
+  (one per visit, so nobody gets the same promo twice) and an in-app notification.
+* A second job calls the `send-promo-emails` Edge Function, which emails the offer through Resend (secret `RESEND_API_KEY`).
+  The email has an unsubscribe link (`/unsubscribe?token=...`); customers can also switch reminders off in **My profile**.
+* `create_booking` applies the customer's unused, unexpired promo automatically: the discount is stored in
+  `appointments.discount_amount` and subtracted from `payments.amount`. Commission is still computed on the full service price.
+* A cancelled or rejected booking gives its promo back (trigger `appointments_release_promo`). The admin sets the discount % and
+  how many days it stays valid in **Settings**; the 30 days are fixed in the function.
+
 ## Project structure
 
 ```
