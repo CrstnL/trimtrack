@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { createBooking } from '../../../services/appointments'
+import useAsync from '../../../hooks/useAsync'
+import { discountFor, getMyActivePromo } from '../../../services/promos'
 import { useBooking } from '../../../context/BookingContext'
 import StepNav from '../../../components/booking/StepNav'
 import ConfirmDialog from '../../../components/ui/ConfirmDialog'
@@ -12,6 +14,8 @@ import HairColorSwatch from '../../../components/booking/HairColorSwatch'
 export default function StepReview() {
   const { booking, priceOf, totals } = useBooking()
   const navigate = useNavigate()
+  const { data: promo } = useAsync(getMyActivePromo)
+  const discount = discountFor(totals.amount, promo)
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -51,6 +55,10 @@ export default function StepReview() {
         {booking.services.map((s) => (
           <li key={s.id} className="flex justify-between px-4 py-2.5"><span>{s.name}</span><span className="text-muted">{formatPeso(priceOf(s))} • {s.duration_minutes} mins</span></li>
         ))}
+        {discount > 0 && (
+          <li className="flex justify-between px-4 py-2.5 text-emerald-300"><span>Welcome-back discount ({Number(promo.discount_percent)}% off)</span><span>−{formatPeso(discount)}</span></li>
+        )}
+        <li className="flex justify-between px-4 py-2.5 font-semibold"><span>Total to pay</span><span>{formatPeso(totals.amount - discount)}</span></li>
       </ul>
       {booking.hairstyle && (
         <div className="mt-4 flex items-center gap-3">

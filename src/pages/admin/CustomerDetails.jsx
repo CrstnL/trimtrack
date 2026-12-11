@@ -22,14 +22,14 @@ export default function CustomerDetails() {
   if (profile.error) return <p className="text-red-400">{profile.error}</p>
   const c = profile.data
   const list = appts.data ?? []
-  const spent = list.filter((a) => a.payment_status === 'paid').reduce((s, a) => s + Number(a.total_amount), 0)
+  const spent = list.filter((a) => a.payment_status === 'paid').reduce((s, a) => s + Number(a.total_amount) - Number(a.discount_amount ?? 0), 0)
 
   const columns = [
     { key: 'id', label: '#', render: (a) => <Link className="text-orange hover:underline" to={`/admin/appointments/${a.id}`}>#{a.id}</Link> },
     { key: 'service_names', label: 'Services' },
     { key: 'employee_name', label: 'Stylist' },
     { key: 'start_at', label: 'Schedule', render: (a) => formatDateTime(a.start_at) },
-    { key: 'total_amount', label: 'Total', render: (a) => <span className="whitespace-nowrap">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} /></span> },
+    { key: 'total_amount', label: 'Total', render: (a) => <span className="whitespace-nowrap">{formatPeso(Number(a.total_amount) - Number(a.discount_amount ?? 0))} <StatusBadge status={a.payment_status} /></span> },
     { key: 'status', label: 'Status', render: (a) => <StatusBadge status={a.status} /> },
   ]
 

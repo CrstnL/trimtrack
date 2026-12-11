@@ -31,6 +31,8 @@ export default function AdminSettings() {
         slot_interval_minutes: Number(v.slot_interval_minutes),
         cancellation_cutoff_hours: Number(v.cancellation_cutoff_hours),
         default_commission_rate: Number(v.default_commission_rate),
+        winback_discount_percent: Number(v.winback_discount_percent),
+        winback_valid_days: Number(v.winback_valid_days),
       })
       toast.success('Settings saved')
       reload()
@@ -67,6 +69,16 @@ export default function AdminSettings() {
             {...register('default_commission_rate', { required: 'Required', min: { value: 0, message: '0 to 100' }, max: { value: 100, message: '0 to 100' } })} />
           <p className="text-xs text-muted sm:col-span-2 lg:col-span-4">
             These rules are checked by the database when a customer books or cancels, so changing them here changes them everywhere.
+          </p>
+        </section>
+        <section className="card grid gap-4 p-5 sm:grid-cols-2">
+          <h2 className="font-semibold text-orange sm:col-span-2">Welcome-back reminder</h2>
+          <Input label="Discount (%)" type="number" min="1" max="100" step="0.01" error={errors.winback_discount_percent}
+            {...register('winback_discount_percent', { required: 'Required', min: { value: 1, message: '1 to 100' }, max: { value: 100, message: '1 to 100' } })} />
+          <Input label="Discount valid for (days)" type="number" min="1" max="365" error={errors.winback_valid_days}
+            {...register('winback_valid_days', { required: 'Required', min: { value: 1, message: '1 to 365' }, max: { value: 365, message: '1 to 365' } })} />
+          <p className="text-xs text-muted sm:col-span-2">
+            30 days after a customer's last completed visit (if they have not booked again), they get an in-app notice and an email with this discount. It is applied automatically to their next booking.
           </p>
         </section>
         <Button type="submit" loading={isSubmitting} disabled={!isDirty}>Save settings</Button>

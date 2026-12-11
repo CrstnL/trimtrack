@@ -1,9 +1,13 @@
 import { useBooking } from '../../context/BookingContext'
+import useAsync from '../../hooks/useAsync'
+import { discountFor, getMyActivePromo } from '../../services/promos'
 import { formatDate, formatDuration, formatPeso, formatTime } from '../../utils/format'
 
 /** Right-hand "BOOKING SUMMARY" panel from Figma; updates live as the customer chooses. */
 export default function BookingSummary() {
   const { booking, totals } = useBooking()
+  const { data: promo } = useAsync(getMyActivePromo)
+  const discount = discountFor(totals.amount, promo)
   const rows = [
     ['Services', booking.services.map((s) => s.name).join(', ') || '---'],
     ['Hairstyle', booking.hairstyle?.name || '---'],
@@ -24,9 +28,15 @@ export default function BookingSummary() {
             <dd className="text-right text-muted">{v}</dd>
           </div>
         ))}
+        {discount > 0 && (
+          <div className="flex justify-between gap-4 py-2.5">
+            <dt className="text-emerald-300">Welcome-back {Number(promo.discount_percent)}% off</dt>
+            <dd className="text-right text-emerald-300">−{formatPeso(discount)}</dd>
+          </div>
+        )}
         <div className="flex items-center justify-between py-3">
           <dt className="text-cream/90">Total</dt>
-          <dd className="font-display text-2xl tracking-wide text-cream">{formatPeso(totals.amount)}</dd>
+          <dd className="font-display text-2xl tracking-wide text-cream">{formatPeso(totals.amount - discount)}</dd>
         </div>
       </dl>
     </aside>

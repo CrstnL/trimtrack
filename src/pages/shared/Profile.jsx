@@ -13,6 +13,7 @@ import { initials } from '../../utils/format'
 import { emailRules } from '../../utils/validators'
 import VerifiedBadge from '../../components/auth/VerifiedBadge'
 import { friendlyAuthError, requestEmailChange } from '../../services/authEmail'
+import { setMarketingOptOut } from '../../services/promos'
 
 /** Profile + change password. Used by customers, employees and admins. */
 export default function Profile({ wrap = true }) {
@@ -22,6 +23,13 @@ export default function Profile({ wrap = true }) {
   const pw = useForm()
   const em = useForm()
   const isCustomer = profile?.role === 'customer'
+  const [optOut, setOptOut] = useState(!!profile?.marketing_opt_out)
+  const toggleReminders = async (e) => {
+    const wantsEmails = e.target.checked
+    setOptOut(!wantsEmails)
+    try { await setMarketingOptOut(profile.id, !wantsEmails); await refreshProfile(); toast.success(wantsEmails ? 'Reminder emails turned on' : 'Reminder emails turned off') }
+    catch (err) { setOptOut(wantsEmails); toast.error(err.message) }
+  }
   const pendingEmail = user?.new_email // set by Supabase until the new address is confirmed
 
   const saveEmail = async ({ email }) => {
@@ -96,6 +104,16 @@ export default function Profile({ wrap = true }) {
             <p className="text-xs text-muted">Staff email addresses are managed by the shop admin.</p>
           )}
         </form>
+        {isCustomer && (
+          <section className="card h-fit space-y-2 p-5">
+            <h2 className="font-semibold text-orange">Reminders and promos</h2>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-1 accent-orange" checked={!optOut} onChange={toggleReminders} />
+              <span>Email me a reminder and a discount when it has been a month since my last visit.</span>
+            </label>
+            <p className="text-xs text-muted">Booking emails are not affected.</p>
+          </section>
+        )}
         <form onSubmit={pw.handleSubmit(savePassword)} className="card h-fit space-y-4 p-5" noValidate>
           <h2 className="font-semibold text-orange">Change password</h2>
           <PasswordInput label="New password" {...pw.register('password', passwordRules)} error={pw.formState.errors.password} />

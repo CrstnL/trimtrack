@@ -46,6 +46,12 @@ export default function Receipt() {
           <Row k="Services" v={a.service_names} />
           <Row k="Method" v={`${p.method?.toUpperCase()}${p.reference_no ? ` · Ref ${p.reference_no}` : ''}`} />
         </dl>
+        {Number(a.discount_amount) > 0 && (
+          <dl className="space-y-1 border-t border-orange/30 pt-3">
+            <Row k="Services total" v={formatPeso(a.total_amount)} />
+            <Row k="Welcome-back discount" v={`−${formatPeso(a.discount_amount)}`} />
+          </dl>
+        )}
         <div className="flex justify-between border-t border-orange/30 pt-3 text-lg font-semibold">
           <span>Total paid</span><span className="text-orange print:text-black">{formatPeso(p.amount)}</span>
         </div>

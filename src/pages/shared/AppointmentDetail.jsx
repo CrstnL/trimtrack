@@ -9,8 +9,9 @@ import StatusBadge from '../../components/ui/StatusBadge'
 import Button from '../../components/ui/Button'
 import { PageLoader } from '../../components/ui/Spinner'
 import AppointmentActions from '../../components/booking/AppointmentActions'
-import { formatDateTime, formatDuration, formatPeso } from '../../utils/format'
+import { formatDateTime, formatDuration } from '../../utils/format'
 import HairColorSwatch from '../../components/booking/HairColorSwatch'
+import BookingTotal from '../../components/booking/BookingTotal'
 
 /** Appointment details for admins and the assigned employee: request, hairstyle, reference photo, actions. */
 export default function AppointmentDetail() {
@@ -42,7 +43,7 @@ export default function AppointmentDetail() {
           {a.hair_color_name && <Row k="Hair color"><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></Row>}
           <Row k="Hair length"><span className="capitalize">{a.hair_length || '—'}</span></Row>
           <Row k="Notes">{a.notes || '—'}</Row>
-          {role === 'admin' && <Row k="Total">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} className="ml-1" /></Row>}
+          {role === 'admin' && <Row k="Total"><BookingTotal a={a} /> <StatusBadge status={a.payment_status} className="ml-1" /></Row>}
           {role === 'admin' && a.receipt_no && <Row k="Receipt"><Link className="text-orange hover:underline" to={`/admin/payments/${a.payment_id}/receipt`}>{a.receipt_no}</Link></Row>}
           <Row k="Booked on">{formatDateTime(a.created_at)}</Row>
           <div className="pt-3"><AppointmentActions a={a} role={role} onChanged={reload} size="md" /></div>

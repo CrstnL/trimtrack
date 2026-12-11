@@ -9,6 +9,7 @@ import EmployeeLayout from './layouts/EmployeeLayout'
 import Home from './pages/public/Home'
 import HairstyleGallery from './pages/public/HairstyleGallery'
 import NotFound, { Unauthorized } from './pages/public/NotFound'
+import Unsubscribe from './pages/public/Unsubscribe'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import ForgotPassword from './pages/auth/ForgotPassword'
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/hairstyles" element={<HairstyleGallery />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="*" element={<NotFound />} />
 
         {/* Customer pages */}

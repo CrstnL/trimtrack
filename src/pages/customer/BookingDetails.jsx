@@ -11,8 +11,9 @@ import Button from '../../components/ui/Button'
 import { Textarea } from '../../components/ui/Field'
 import { PageLoader } from '../../components/ui/Spinner'
 import CancelBookingDialog from '../../components/booking/CancelBookingDialog'
-import { formatDateTime, formatDuration, formatPeso } from '../../utils/format'
+import { formatDateTime, formatDuration } from '../../utils/format'
 import HairColorSwatch from '../../components/booking/HairColorSwatch'
+import BookingTotal from '../../components/booking/BookingTotal'
 
 export default function BookingDetails() {
   const { id } = useParams()
@@ -48,7 +49,7 @@ export default function BookingDetails() {
           {a.hair_color_name && <Row k="Hair color"><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></Row>}
           {a.hair_length && <Row k="Hair length"><span className="capitalize">{a.hair_length}</span></Row>}
           {a.notes && <Row k="Notes">{a.notes}</Row>}
-          <Row k="Total cost">{formatPeso(a.total_amount)}</Row>
+          <Row k="Total cost"><BookingTotal a={a} /></Row>
           <Row k="Payment"><StatusBadge status={a.payment_status} />{a.receipt_no && <span className="ml-2 text-muted">Receipt {a.receipt_no}</span>}</Row>
           <Row k="Booked on">{formatDateTime(a.created_at)}</Row>
           {['pending', 'confirmed'].includes(a.status) && (

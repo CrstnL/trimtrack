@@ -7,8 +7,9 @@ import { getAppointment } from '../../../services/appointments'
 import { PageLoader } from '../../../components/ui/Spinner'
 import StatusBadge from '../../../components/ui/StatusBadge'
 import Button from '../../../components/ui/Button'
-import { formatDateTime, formatDuration, formatPeso } from '../../../utils/format'
+import { formatDateTime, formatDuration } from '../../../utils/format'
 import HairColorSwatch from '../../../components/booking/HairColorSwatch'
+import BookingTotal from '../../../components/booking/BookingTotal'
 
 /** Shown right after booking: the saved record and its status (read back from the database). */
 export default function BookingConfirmed() {
@@ -33,7 +34,7 @@ export default function BookingConfirmed() {
         <div className="flex justify-between"><dt className="text-muted">Stylist</dt><dd>{a.employee_name}</dd></div>
         <div className="flex justify-between"><dt className="text-muted">Schedule</dt><dd>{formatDateTime(a.start_at)}</dd></div>
         <div className="flex justify-between"><dt className="text-muted">Duration</dt><dd>{formatDuration(a.total_minutes)}</dd></div>
-        <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} className="ml-1" /></dd></div>
+        <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold"><BookingTotal a={a} /> <StatusBadge status={a.payment_status} className="ml-1" /></dd></div>
       </dl>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link to={`/customer/bookings/${a.id}`}><Button>View booking</Button></Link>

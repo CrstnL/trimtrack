@@ -38,7 +38,7 @@ export default function AdminAppointments({ role = 'admin' }) {
     { key: 'service_names', label: 'Services', render: (a) => <span className="line-clamp-2">{a.service_names}</span> },
     { key: 'employee_name', label: 'Stylist' },
     { key: 'start_at', label: 'Schedule', render: (a) => formatDateTime(a.start_at) },
-    { key: 'total_amount', label: 'Total', render: (a) => <span className="whitespace-nowrap">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} /></span> },
+    { key: 'total_amount', label: 'Total', render: (a) => <span className="whitespace-nowrap">{formatPeso(Number(a.total_amount) - Number(a.discount_amount ?? 0))} <StatusBadge status={a.payment_status} /></span> },
     { key: 'status', label: 'Status', render: (a) => <StatusBadge status={a.status} /> },
     { key: 'actions', label: 'Actions', render: (a) => (
       <div className="flex flex-wrap items-center justify-end gap-2 xl:justify-start">

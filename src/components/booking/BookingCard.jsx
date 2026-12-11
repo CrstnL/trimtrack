@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import StatusBadge from '../ui/StatusBadge'
 import Button from '../ui/Button'
-import { formatDateTime, formatPeso } from '../../utils/format'
+import { formatDateTime } from '../../utils/format'
 import HairColorSwatch from './HairColorSwatch'
+import BookingTotal from './BookingTotal'
 
 /** Booking card from the Figma customer dashboard. */
 export default function BookingCard({ a, onCancel, detailsTo }) {
@@ -21,7 +22,7 @@ export default function BookingCard({ a, onCancel, detailsTo }) {
           {a.hairstyle_name && <><dt className="text-muted">Hairstyle:</dt><dd>{a.hairstyle_name}</dd></>}
           {a.hair_color_name && <><dt className="text-muted">Hair color:</dt><dd><HairColorSwatch name={a.hair_color_name} hex={a.hair_color_hex} /></dd></>}
           <dt className="text-muted">Total Cost:</dt>
-          <dd className="flex items-center gap-2 font-semibold">{formatPeso(a.total_amount)} <StatusBadge status={a.payment_status} /></dd>
+          <dd className="flex items-center gap-2 font-semibold"><BookingTotal a={a} /> <StatusBadge status={a.payment_status} /></dd>
         </dl>
         <div className="flex gap-2">
           {detailsTo && <Link to={detailsTo}><Button variant="outline" size="sm">Details</Button></Link>}

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { CalendarCheck, CheckCircle2, Clock, XCircle } from 'lucide-react'
 import useAsync from '../../hooks/useAsync'
 import { listAppointments } from '../../services/appointments'
+import { getMyActivePromo } from '../../services/promos'
+import PromoBanner from '../../components/booking/PromoBanner'
 import { useAuth } from '../../context/AuthContext'
 import PageHeader from '../../components/ui/PageHeader'
 import KpiCard from '../../components/ui/KpiCard'
@@ -27,6 +29,7 @@ export default function CustomerDashboard() {
   const [tab, setTab] = useState('upcoming')
   const [toCancel, setToCancel] = useState(null)
   const { data, loading, error, reload } = useAsync(() => listAppointments({ customerId: user.id }), [user.id])
+  const { data: promo } = useAsync(getMyActivePromo)
 
   const now = new Date()
   const groups = useMemo(() => {
@@ -46,6 +49,7 @@ export default function CustomerDashboard() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader center title="Your dashboard" subtitle={`Hi ${profile?.full_name?.split(' ')[0] ?? ''}, here are your bookings.`} />
+      <PromoBanner promo={promo} />
       {soon && (
         <div className="mb-6 rounded-xl border border-orange bg-orange/10 p-4 text-sm">
           <strong className="text-orange">Reminder:</strong> your {soon.service_names} with {soon.employee_name} is coming up within 24 hours.
