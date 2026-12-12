@@ -28,6 +28,7 @@ export default function Navbar() {
         <>
           <NavLink to="/customer" end onClick={close} className={({ isActive }) => `text-sm ${isActive ? 'text-orange underline underline-offset-4' : 'text-cream hover:text-orange'}`}>Dashboard</NavLink>
           <NavLink to="/book" onClick={close} className={({ isActive }) => `text-sm ${isActive ? 'text-orange underline underline-offset-4' : 'text-cream hover:text-orange'}`}>Book</NavLink>
+          <NavLink to="/customer/profile" onClick={close} className={({ isActive }) => `text-sm ${isActive ? 'text-orange underline underline-offset-4' : 'text-cream hover:text-orange'}`}>My Profile</NavLink>
           <NotificationBell to="/customer/notifications" />
         </>
       ) : (
